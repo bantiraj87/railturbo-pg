@@ -260,10 +260,18 @@ function rtRedeemKey(key, deviceId, deviceInfo = null) {
     let plan = '1day';
     if (key.startsWith('TURBO-5P')) plan = '5pack';
     if (key.startsWith('TURBO-1Y')) plan = '1year';
+    const amount = plan === '1year' ? 149 : (plan === '5pack' ? 49 : 19);
+    const offlineOrderId = `OFFLINE-${key.slice(-6)}`;
+    try {
+      db.execute(`
+        INSERT OR REPLACE INTO railturbo_orders (order_id, plan, amount, device_id, status, key, txn_id, created_at, updated_at)
+        VALUES (?, ?, ?, ?, 'PAID', ?, 'OFFLINE_ACTIVATED', ?, ?)
+      `, [offlineOrderId, plan, amount, deviceId, key, now, now]);
+    } catch {}
     db.execute(`
       INSERT OR REPLACE INTO railturbo_keys (key, plan, order_id, device_id, device_info, is_redeemed, claimed_by_extension, created_at, activated_at)
-      VALUES (?, ?, 'OFFLINE', ?, ?, 1, 1, ?, ?)
-    `, [key, plan, deviceId, deviceInfo || 'Desktop Browser', now, now]);
+      VALUES (?, ?, ?, ?, ?, 1, 1, ?, ?)
+    `, [key, plan, offlineOrderId, deviceId, deviceInfo || 'Desktop Browser', now, now]);
     return { valid: true, plan, key };
   }
 
@@ -297,10 +305,18 @@ function rtResetKey(key) {
 function rtGenerateManualKey(plan) {
   const key = makeKey(plan);
   const now = new Date().toISOString();
+  const amount = plan === '1year' ? 149 : (plan === '5pack' ? 49 : 19);
+  const manualOrderId = `WA-${Date.now().toString().slice(-6)}`;
+  try {
+    db.execute(`
+      INSERT INTO railturbo_orders (order_id, plan, amount, device_id, status, key, txn_id, created_at, updated_at)
+      VALUES (?, ?, ?, NULL, 'PAID', ?, 'MANUAL_WHATSAPP', ?, ?)
+    `, [manualOrderId, plan, amount, key, now, now]);
+  } catch {}
   db.execute(`
     INSERT INTO railturbo_keys (key, plan, order_id, device_id, device_info, is_redeemed, claimed_by_extension, created_at)
-    VALUES (?, ?, 'MANUAL', NULL, NULL, 0, 0, ?)
-  `, [key, plan, now]);
+    VALUES (?, ?, ?, NULL, NULL, 0, 0, ?)
+  `, [key, plan, manualOrderId, now]);
   return key;
 }
 
