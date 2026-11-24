@@ -18,7 +18,10 @@ services:
         value: 0.0.0.0
 
       - key: USE_SQLITE_FALLBACK
-        value: "true"
+        value: "false"
+
+      - key: DATABASE_URL
+        value: postgresql://railturbo_db_user:8AjZREE0THKOUMWOtnO13IoQ82Ahzx1N@dpg-dc2r6emc6qcc73fr9vg0-a/railturbo_db
 
       - key: ADMIN_API_TOKEN
         value: fb45bfdb81ba70f17634e918bb5d7b531c3073773fa12787eaadf8e3b541ab7c
